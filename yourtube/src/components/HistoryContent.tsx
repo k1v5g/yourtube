@@ -1,0 +1,140 @@
+"use client";
+import VideoThumb from "./VideoThumb";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { formatDistanceToNow } from "date-fns";
+import { MoreVertical, X, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import axiosInstance from "@/lib/axiosinstance";
+import { useUser } from "@/lib/AuthContext";
+
+export default function HistoryContent() {
+  const [history, setHistory] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user } = useUser();
+
+  useEffect(() => {
+    if (user) {
+      loadHistory();
+    } else {
+      setLoading(false);
+    }
+  }, [user]);
+
+  const loadHistory = async () => {
+    if (!user) return;
+
+    try {
+      const historyData = await axiosInstance.get(`/history/${user?._id}`);
+      setHistory(historyData.data);
+    } catch (error) {
+      console.error("Error loading history:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  if (loading) {
+    return <div>Loading history...</div>;
+  }
+
+  const handleRemoveFromHistory = async (historyId: string) => {
+    try {
+      console.log("Removing from history:", historyId);
+
+      await axiosInstance.delete(`/history/${historyId}`);
+      setHistory(history.filter((item) => item._id !== historyId));
+    } catch (error) {
+      console.error("Error removing from history:", error);
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="rounded-2xl border bg-card px-4 py-14 text-center">
+        <Clock className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+        <h2 className="mb-2 text-lg font-semibold tracking-tight">
+          Keep track of what you watch
+        </h2>
+        <p className="text-gray-600">
+          Watch history isn't viewable when signed out.
+        </p>
+      </div>
+    );
+  }
+
+  if (history.length === 0) {
+    return (
+      <div className="rounded-2xl border bg-card px-4 py-14 text-center">
+        <Clock className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+        <h2 className="mb-2 text-lg font-semibold tracking-tight">No watch history yet</h2>
+        <p className="text-gray-600">Videos you watch will appear here.</p>
+      </div>
+    );
+  }
+  const videos = "/video/vdo.mp4";
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <p className="text-sm text-gray-600">{history.length} videos</p>
+      </div>
+
+      <div className="space-y-4">
+        {history.map((item) => (
+          <div key={item._id} className="group flex gap-3 sm:gap-4">
+            <Link href={`/watch/${item.videoid._id}`} className="flex-shrink-0">
+              <div className="relative aspect-video w-36 overflow-hidden rounded-lg border bg-secondary sm:w-44">
+                <VideoThumb video={item.videoid} />
+              </div>
+            </Link>
+
+            <div className="flex-1 min-w-0">
+              <Link href={`/watch/${item.videoid._id}`}>
+                <h3 className="text-sm font-medium leading-snug tracking-tight line-clamp-2 mb-1">
+                  {item.videoid.videotitle}
+                </h3>
+              </Link>
+              <p className="text-sm text-gray-600">
+                {item.videoid.videochanel}
+              </p>
+              <p className="text-sm text-gray-600">
+                {item.videoid.views.toLocaleString()} views •{" "}
+                {formatDistanceToNow(new Date(item.videoid.createdAt))} ago
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                Added {formatDistanceToNow(new Date(item.createdAt))} ago
+              </p>
+            </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="tap md:opacity-0 md:group-hover:opacity-100"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => handleRemoveFromHistory(item._id)}
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Remove from watch history
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
