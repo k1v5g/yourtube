@@ -376,4 +376,4 @@ Vercel may put preview deployments behind a login. If other people need to open 
 
 ## Contact
 
-email me at mail@vidit.me [ mail AT vidit DOT me].
+email me at shivamjpatel68@gmail.com
